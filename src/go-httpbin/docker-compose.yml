@@ -1,0 +1,156 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Official go-httpbin image
+    # (mccutchen/go-httpbin on
+    # Docker Hub, the project's
+    # own image; its OCI labels
+    # name github.com/mccutchen/
+    # go-httpbin as source),
+    # version-pinned to the
+    # 2.26.0 tag for amd64 and
+    # arm64 (verified from the
+    # registry manifest), not
+    # latest. The image is
+    # bundled unmodified.
+    # go-httpbin is MIT licensed,
+    # bundled dependencies under
+    # their own licences, and
+    # the go-httpbin and httpbin
+    # names are trademarks of
+    # their owners (see the
+    # .lang, disclosed in all 26
+    # languages).
+    # HTTP client testing
+    # endpoints (a Go
+    # implementation of httpbin:
+    # /get, /post, /headers,
+    # /ip, /status, /delay,
+    # /redirect and more) in
+    # one container on this one
+    # port. There is no
+    # database and no storage:
+    # request data is only
+    # echoed back to the same
+    # client, nothing is written
+    # to disk, and logs stay in
+    # the container log on the
+    # NAS, so no volume is
+    # mounted on purpose and
+    # deleting the app removes
+    # everything (privacy, see
+    # the .lang in all 26
+    # languages).
+    image: mccutchen/go-httpbin:2.26.0
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # HTTP testing endpoints
+    # (8080 inside the
+    # container, go-httpbin's
+    # own port) at
+    # http://<NAS>:18453/.
+    # WARNING: the app has no
+    # authentication at all, so
+    # anyone who can reach this
+    # port can use every test
+    # endpoint, and responses
+    # echo back the request
+    # headers and body that
+    # were sent. Plain HTTP
+    # without encryption: use
+    # it only on a trusted LAN
+    # and never expose it to
+    # the internet (see the
+    # .lang, disclosed in all
+    # 26 languages). Only this
+    # one host port is
+    # published.
+    ports:
+      - "18453:8080"
+    # No credential is packaged
+    # (there is no login to
+    # protect; see the warning
+    # above). The settings are
+    # the timezone, a loopback
+    # proxy bypass, and the
+    # upstream safety options:
+    # ALLOWED_REDIRECT_DOMAINS
+    # restricts /redirect-to to
+    # localhost and 127.0.0.1
+    # so this instance cannot
+    # be used as an open
+    # redirector to external or
+    # LAN addresses (SSRF /
+    # open-redirect protection;
+    # upstream's empty default
+    # allows any absolute URL,
+    # and relative redirects
+    # still work; verified
+    # live: external and LAN
+    # targets return 403,
+    # localhost targets return
+    # 302). The real hostname
+    # and full version details
+    # stay hidden, the unsafe
+    # unescaped-HTML responses
+    # stay off, and the
+    # upstream request body and
+    # duration limits are set
+    # explicitly.
+    # Third-party API
+    # disclosure: the server
+    # itself makes no outbound
+    # connections and sends no
+    # data to any third-party
+    # API; the index page only
+    # contains ordinary links
+    # (httpbin.org, github.com)
+    # that the user's browser
+    # follows only if clicked.
+    # No telemetry or analytics
+    # is sent by this package.
+    # This is disclosed in the
+    # .lang in all 26 languages.
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - no_proxy=127.0.0.1,localhost
+      - ALLOWED_REDIRECT_DOMAINS=localhost,127.0.0.1
+      - USE_REAL_HOSTNAME=false
+      - USE_FULL_VERSION=false
+      - UNSAFE_ALLOW_DANGEROUS_RESPONSES=false
+      - MAX_BODY_SIZE=1048576
+      - MAX_DURATION=10s
+    # Explicit unprivileged
+    # user: the official
+    # distroless image's own
+    # nonroot user uid/gid
+    # 65532. No root, privileged
+    # mode, host networking or
+    # device access is needed
+    # (8080 is above the
+    # privileged port range and
+    # nothing is written to
+    # disk).
+    user: "65532:65532"
+    # No healthcheck: the
+    # distroless image ships no
+    # shell, curl or wget, and
+    # the go-httpbin binary has
+    # no probe mode (its flags
+    # start the server or print
+    # the version), so there is
+    # no in-container command
+    # that could probe the HTTP
+    # endpoints. Same shape as
+    # bazel-remote-cache (#206).
+    # The service is verified
+    # by the live boot check
+    # instead (see
+    # research/terramaster-
+    # apps-214.md).
+
+x-app-meta:
+  web:
+    port: 18453
+    protocol: http
